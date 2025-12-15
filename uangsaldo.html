@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>EduCash RGB</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+ margin:0;
+ font-family:Poppins,sans-serif;
+ background:radial-gradient(circle at top,#2b0000,#050816 70%);
+ color:#fff;
+ min-height:100vh;
+}
+header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:16px;
+}
+.balance{
+ background:linear-gradient(135deg,#ff3b3b,#8a5cff);
+ padding:10px 18px;
+ border-radius:30px;
+ font-weight:700;
+ box-shadow:0 0 18px rgba(255,80,80,.6);
+}
+.status{font-size:13px;opacity:.85}
+.menu{font-size:26px;cursor:pointer}
+.container{padding:20px}
+.card{
+ background:rgba(255,255,255,.05);
+ backdrop-filter:blur(12px);
+ border-radius:22px;
+ padding:22px;
+ text-align:center;
+ box-shadow:0 0 30px rgba(255,80,80,.25);
+}
+.money{
+ margin-top:18px;
+ width:280px;
+ border-radius:16px;
+ cursor:pointer;
+ box-shadow:0 0 25px rgba(138,92,255,.6);
+ transition:.25s;
+}
+.money:hover{transform:scale(1.03)}
+.lock{text-align:center;padding:30px}
+.wd-panel{
+ position:fixed;
+ top:0;right:-100%;
+ width:320px;height:100%;
+ background:linear-gradient(180deg,#0c123f,#12082a);
+ box-shadow:-10px 0 30px rgba(138,92,255,.5);
+ padding:18px;
+ transition:.4s;
+ z-index:10;
+}
+.wd-panel.active{right:0}
+input,select,button{
+ width:100%;
+ padding:12px;
+ margin-top:10px;
+ border:none;
+ border-radius:25px;
+ background:#111844;
+ color:#fff;
+}
+button{
+ background:linear-gradient(135deg,#ff3b3b,#8a5cff);
+ font-weight:bold;
+ cursor:pointer;
+}
+.section{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+.small-btn{font-size:13px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div>
+  <div class="balance">💰Rp: <span id="saldo">0</span></div>
+  <div class="status" id="wdStatus"></div>
+ </div>
+ <div class="menu" onclick="toggleWD()">≡</div>
+</header>
+
+<div class="container">
+ <div class="card" id="taskBox">
+  <h3>Klik Uang Rp2.000</h3>
+  <p>Klik gambar untuk mendapatkan saldo</p>
+
+  <img class="money" id="moneyImg"
+   src="https://files.catbox.moe/mgdlbz.jpg">
+
+  <p>Limit: <span id="count">0</span> / 10</p>
+ </div>
+</div>
+
+<div class="wd-panel" id="wdPanel">
+ <h3>Withdraw</h3>
+ <p>Saldo: Rp <span id="wdSaldo"></span></p>
+
+ <div class="section">
+  <select id="wallet">
+   <option>GoPay</option>
+   <option>DANA</option>
+   <option>OVO</option>
+  </select>
+  <input id="nomor" placeholder="Nomor 08xxxx">
+  <button class="small-btn" onclick="wd('E-Wallet',2000)">PENARIKAN</button>
+ </div>
+
+ <div class="section">
+  <button class="small-btn" onclick="wd('Pulsa AXIS',20000)">AXIS 20rb</button>
+  <button class="small-btn" onclick="wd('Pulsa XL',50000)">XL 50rb</button>
+ </div>
+
+ <button onclick="toggleWD()">CLOSE</button>
+</div>
+
+<script>
+/* ===== TELEGRAM ===== */
+const TELEGRAM_BOT_TOKEN = "8326124685:AAG-a1-ebmp-3wgdsqYJbk8dZ56RrdcBOBY";
+const TELEGRAM_CHAT_ID = "8228989067";
+
+/* ===== ELEMENT ===== */
+const saldoEl = document.getElementById("saldo");
+const countEl = document.getElementById("count");
+const wdSaldo = document.getElementById("wdSaldo");
+const wdStatus = document.getElementById("wdStatus");
+const moneyImg = document.getElementById("moneyImg");
+const taskBox = document.getElementById("taskBox");
+
+/* ===== DATA ===== */
+let saldo = +localStorage.getItem("saldo") || 0;
+let count = +localStorage.getItem("count") || 0;
+let lockUntil = +localStorage.getItem("lockUntil") || 0;
+
+saldoEl.textContent = saldo;
+countEl.textContent = count;
+wdSaldo.textContent = saldo;
+
+if(count >= 10 && Date.now() < lockUntil){
+ taskBox.innerHTML = `<div class="lock">🔒 LIMIT<br>Tunggu 10 hari</div>`;
+}
+
+moneyImg.onclick = () => {
+ if(count >= 10) return;
+ count++;
+ saldo += 200;
+
+ if(count >= 10){
+  localStorage.setItem("lockUntil", Date.now() + 10*86400000);
+ }
+
+ localStorage.setItem("saldo", saldo);
+ localStorage.setItem("count", count);
+
+ saldoEl.textContent = saldo;
+ countEl.textContent = count;
+ wdSaldo.textContent = saldo;
+
+ alert("🎉 +Rp200");
+};
+
+function sendToTelegram(text){
+ fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,{
+  method:"POST",
+  headers:{ "Content-Type":"application/json" },
+  body:JSON.stringify({
+   chat_id: TELEGRAM_CHAT_ID,
+   text: text
+  })
+ });
+}
+
+function wd(type, amount){
+ if(saldo < amount) return alert("Saldo kurang");
+
+ const wallet = document.getElementById("wallet").value;
+ const nomor = document.getElementById("nomor").value || "-";
+
+ const pesan =
+`📤 WD BARU
+💳 Metode : ${wallet}
+📦 Tipe   : ${type}
+📱 Nomor  : ${nomor}
+💰 Jumlah : Rp ${amount}
+📊 Saldo  : Rp ${saldo}
+⏰ ${new Date().toLocaleString()}`;
+
+ sendToTelegram(pesan);
+
+ saldo = 0;
+ localStorage.setItem("saldo",0);
+
+ wdStatus.textContent = "⌛ WD pending";
+ saldoEl.textContent = 0;
+ wdSaldo.textContent = 0;
+
+ alert("✅ WD terkirim ke Telegram");
+}
+
+function toggleWD(){
+ document.getElementById("wdPanel").classList.toggle("active");
+}
+</script>
+
+</body>
+</html>
